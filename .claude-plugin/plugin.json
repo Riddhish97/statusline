@@ -1,0 +1,18 @@
+{
+  "name": "usage-status-line",
+  "displayName": "Usage Status Line",
+  "version": "1.0.0",
+  "description": "Shows context use, model, git branch, tokens, cost and usage limits in the Claude Code status line.",
+  "author": {
+    "name": "Riddhish"
+  },
+  "homepage": "https://github.com/Riddhish97/statusline",
+  "repository": "https://github.com/Riddhish97/statusline",
+  "license": "MIT",
+  "keywords": [
+    "statusline",
+    "usage",
+    "cost",
+    "context"
+  ]
+}

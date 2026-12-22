@@ -1,0 +1,14 @@
+{
+  "name": "usage-status-line-marketplace",
+  "description": "Home of the Usage Status Line plugin.",
+  "owner": {
+    "name": "Riddhish"
+  },
+  "plugins": [
+    {
+      "name": "usage-status-line",
+      "source": "./",
+      "description": "Shows context use, model, git branch, tokens, cost and usage limits in the Claude Code status line."
+    }
+  ]
+}

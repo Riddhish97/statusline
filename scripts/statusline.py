@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
-"""Personal Claude Code status line. Python standard library only, no network.
+"""Usage status line for Claude Code.
 
-  Install:    python3 statusline.py --install
+Python standard library only. No network access, and it starts no other programs.
+Reads: the session data Claude Code sends it, this session's transcript (token
+counts only) and the project's .git/HEAD file (branch name).
+Writes: only during --install and --uninstall, inside your Claude config folder.
+
+  Install:    python3 statusline.py --install   (add --replace to replace another one)
   Preview:    python3 statusline.py --demo
   Uninstall:  python3 statusline.py --uninstall
 """
@@ -10,7 +15,6 @@ import json
 import os
 import re
 import shutil
-import subprocess
 import sys
 import time
 
@@ -24,7 +28,7 @@ WHITE, RED, GREY = "38;5;255", "38;5;203", "38;5;242"
 
 CONFIG = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
 SETTINGS = os.path.join(CONFIG, "settings.json")
-TARGET = os.path.join(CONFIG, "statusline.py")
+TARGET = os.path.join(CONFIG, "usage-status-line.py")
 
 
 def paint(color, text):
@@ -55,17 +59,38 @@ def countdown(resets_at):
     return f"{hours}hr {minutes}m" if hours else f"{minutes}m"
 
 
+def clean(text, limit=60):
+    """Drop control characters, so a file or name cannot send terminal codes."""
+    text = "".join(c for c in str(text) if c.isprintable())
+    return text if len(text) <= limit else text[:limit - 1] + "…"
+
+
 def git_branch(folder):
-    def git(*args):
-        result = subprocess.run(
-            ["git", "--no-optional-locks", "-C", folder, *args],
-            capture_output=True, text=True, timeout=1)
-        return result.stdout.strip() if result.returncode == 0 else ""
+    """Read the branch from .git/HEAD. Git itself is never started."""
     try:
-        return (git("symbolic-ref", "--short", "HEAD")
-                or git("rev-parse", "--short", "HEAD") or "no git")
-    except (OSError, subprocess.SubprocessError):
+        folder = os.path.abspath(folder)
+        while not os.path.exists(os.path.join(folder, ".git")):
+            parent = os.path.dirname(folder)
+            if parent == folder:
+                return "no git"
+            folder = parent
+        git_dir = os.path.join(folder, ".git")
+        if os.path.isfile(git_dir):  # worktrees and submodules point elsewhere
+            with open(git_dir, encoding="utf-8", errors="replace") as f:
+                target = f.read(4096).strip()
+            if not target.startswith("gitdir:"):
+                return "no git"
+            git_dir = os.path.join(folder, target[7:].strip())
+        head_file = os.path.join(git_dir, "HEAD")
+        if not os.path.isfile(head_file):
+            return "no git"
+        with open(head_file, encoding="utf-8", errors="replace") as f:
+            head = f.read(4096).strip()
+    except (OSError, ValueError):
         return "no git"
+    if head.startswith("ref:"):
+        return clean(head[4:].strip().removeprefix("refs/heads/")) or "no git"
+    return clean(head[:7]) or "no git"
 
 
 def total_tokens(transcript):
@@ -119,7 +144,7 @@ def render(data, total=None, branch=None):
     folder = (data.get("workspace") or {}).get("current_dir") or data.get("cwd") or "."
     if total is None:
         total = total_tokens(data.get("transcript_path"))
-    model = (data.get("model") or {}).get("display_name") or "?"
+    model = clean((data.get("model") or {}).get("display_name") or "?")
     cost = (data.get("cost") or {}).get("total_cost_usd") or 0
 
     limits = data.get("rate_limits") or {}
@@ -184,9 +209,18 @@ def save_settings(settings):
         f.write("\n")
 
 
-def install():
+def is_ours(settings):
+    command = str((settings.get("statusLine") or {}).get("command", ""))
+    return TARGET.replace("\\", "/") in command
+
+
+def install(replace=False):
     os.makedirs(CONFIG, exist_ok=True)
     settings = load_settings()
+    if settings.get("statusLine") and not is_ours(settings) and not replace:
+        sys.exit("You already have a different status line:\n"
+                 f"  {json.dumps(settings['statusLine'])}\n"
+                 "Nothing was changed. Run again with --install --replace to replace it.")
     source = os.path.abspath(__file__)
     if os.path.realpath(source) != os.path.realpath(TARGET):
         if os.path.exists(TARGET):
@@ -199,7 +233,7 @@ def install():
 
     settings["statusLine"] = {
         "type": "command",
-        "command": f"{quote(sys.executable)} {quote(TARGET)}",
+        "command": f"{quote(sys.executable)} -I {quote(TARGET)}",
         "refreshInterval": 30,  # keeps the reset countdowns moving while idle
     }
     save_settings(settings)
@@ -209,8 +243,7 @@ def install():
 
 def uninstall():
     settings = load_settings()
-    current = settings.get("statusLine") or {}
-    if "statusline.py" not in str(current.get("command")):
+    if not is_ours(settings):
         sys.exit("This status line is not installed. Nothing was changed.")
     del settings["statusLine"]
     save_settings(settings)
@@ -222,7 +255,7 @@ def main():
         stream.reconfigure(encoding="utf-8")
     option = sys.argv[1] if len(sys.argv) > 1 else ""
     if option == "--install":
-        install()
+        install(replace="--replace" in sys.argv)
     elif option == "--uninstall":
         uninstall()
     elif option == "--demo":

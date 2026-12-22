@@ -1,47 +1,42 @@
-# statusline
+# Usage Status Line for Claude Code
 
-A status line for [Claude Code](https://claude.com/claude-code). One Python file, standard library only, no network calls.
-
-```text
-[██░░░░░░░░░░░░░░░░░░] 122k/1000k (12%) | Model: Opus 5.6 | ⎇ no git | Total: 2.9M | Cost: $1.44
+```
+[██░░░░░░░░░░░░░░░░░░] 122k/1000k (12%) | Model: Opus 5.6 | ⎇ main | Total: 2.9M | Cost: $1.44
 Session: █░░░░░░░░░ 12.0% | Weekly: █░░░░░░░░░ 5.0% | Reset: 2hr 52m | Weekly Reset: 3d 14hr 12m
 ```
 
-The real status line is in color. It shows:
-
-- Context window usage
-- Model and git branch
-- Total tokens this session (including cache and subagents) and cost
-- Session and weekly limit usage, with time until each resets
-
 ## Install
 
-Requires Python 3.7 or newer.
+Needs Python 3.9 or later. In your terminal:
 
-```bash
-git clone https://github.com/Riddhish97/statusline.git
-cd statusline
-python3 statusline.py --install
+```
+claude plugin marketplace add Riddhish97/statusline
+claude plugin install usage-status-line@usage-status-line-marketplace
 ```
 
-This copies the script to your Claude Code config folder (`~/.claude`, or `CLAUDE_CONFIG_DIR` if set) and updates `settings.json`, after backing up the existing one.
+Then start Claude Code and run `/usage-status-line:setup`.
 
-## Preview
+After updating the plugin, run `/usage-status-line:setup` again.
 
-```bash
-python3 statusline.py --demo
+## Remove
+
+Run `/usage-status-line:remove` in Claude Code first, then in your terminal:
+
+```
+claude plugin uninstall usage-status-line@usage-status-line-marketplace
 ```
 
-## Customize
+## What it does on your computer
 
-Edit the bar widths and colors at the top of `statusline.py`, then run `--install` again.
+- **Runs:** one Python script, after Claude's replies and every 30 seconds.
+- **Reads:** the session data Claude Code sends it, the current session's transcript files (to add up token counts) and the project's `.git/HEAD` file (for the branch name).
+- **Writes:** only when you run setup or remove. It copies the script to `usage-status-line.py` in your Claude config folder and edits `statusLine` in `settings.json`, after making a backup.
+- **Never:** uses the network, starts other programs or collects data.
 
-## Uninstall
+## Notes
 
-```bash
-python3 statusline.py --uninstall
-```
+- Session and Weekly show `--` until Claude's first reply, and only fill in on Pro, Max and Ultra plans.
+- Cost is Claude Code's estimate, not your bill.
+- Total counts every token in the session, including cached ones.
 
-## License
-
-[MIT](LICENSE)
+This is an independent project, not made or endorsed by Anthropic.
