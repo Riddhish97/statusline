@@ -2,7 +2,12 @@
 
 A status line for [Claude Code](https://claude.com/claude-code). One Python file, standard library only, no network calls.
 
-It shows:
+```text
+[██░░░░░░░░░░░░░░░░░░] 122k/1000k (12%) | Model: Opus 5.6 | ⎇ no git | Total: 2.9M | Cost: $1.44
+Session: █░░░░░░░░░ 12.0% | Weekly: █░░░░░░░░░ 5.0% | Reset: 2hr 52m | Weekly Reset: 3d 14hr 12m
+```
+
+The real status line is in color. It shows:
 
 - Context window usage
 - Model and git branch
